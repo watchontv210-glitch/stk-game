@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Juego Romántico 💖</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif;}
+body{height:100vh;overflow:hidden;background:linear-gradient(180deg,#ff9ec4,#ffd6e8);}
+
+#inicio, #pantallaFrases{
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    text-align:center;
+    flex-direction:column;
+    padding:20px;
+}
+
+h1{font-size:2rem;color:white;margin-bottom:25px;text-shadow:0 0 15px rgba(255,255,255,0.9);} 
+
+button{
+    padding:12px 30px;
+    font-size:1rem;
+    border:none;
+    border-radius:30px;
+    cursor:pointer;
+    margin:10px;
+}
+
+#si{background:white;color:#ff4d6d;}
+#no{background:#ff4d6d;color:white;position:relative;} 
+
+#juego{display:none;height:100vh;position:relative;}
+canvas{display:block;margin:40px auto;background:linear-gradient(#ffe6f2,#fff);border-radius:15px;box-shadow:0 10px 30px rgba(0,0,0,0.1);max-width:95vw;}
+#score{position:absolute;top:15px;right:20px;font-size:18px;font-family:monospace;color:#ff4d6d;}
+#mensajeFinal{position:absolute;top:35%;width:100%;text-align:center;font-size:1.3rem;color:#ff4d6d;display:none;padding:0 20px;}
+#reiniciar{position:absolute;top:55%;left:50%;transform:translateX(-50%);background:#ff4d6d;color:white;display:none;}
+#curiosa{position:absolute;top:65%;left:50%;transform:translateX(-50%);background:white;color:#ff4d6d;display:none;}
+
+#pantallaFrases{display:none;background:linear-gradient(180deg,#ffb6d9,#ffe3f1);} 
+
+#contenedorFrases{
+  max-width:500px;
+  font-size:1.2rem;
+  color:#ff4d6d;
+  line-height:1.8;
+  min-height:120px;
+}
+
+#siguiente{
+  background:#ff4d6d;
+  color:white;
+}
+
+</style>
+</head>
+<body>
+
+<div id="inicio">
+    <h1>Amor 💖<br>¿Quieres jugar conmigo?</h1>
+    <button id="si">Sí 💕</button>
+    <button id="no">No 🙈</button>
+</div>
+
+<div id="juego">
+    <div id="score">00000</div>
+    <canvas id="game"></canvas>
+    <div id="mensajeFinal">Perdiste... pero igual te amo 💖</div>
+    <button id="reiniciar">Reiniciar 🔄</button>
+    <button id="curiosa">¿Curiosa? 👀</button>
+</div>
+
+<div id="pantallaFrases">
+    <h1>Solo para ti 💌</h1>
+    <div id="contenedorFrases"></div>
+    <button id="siguiente">Siguiente 💕</button>
+    <button onclick="volverJuego()">Volver 💖</button>
+</div>
+
+<script>
+
+// ================= FRASES SECRETAS =================
+
+const frasesSecretas=[
+"Me tienes.",
+"Si sonríes, ya gané el día.",
+"Tu risa me reinicia.",
+"Eres terapia gratis.",
+"Y adicción cara.",
+"Pero vale la pena.",
+"Mucho.",
+"Demasiado.",
+"Siempre.",
+"Te quiero aquí.",
+"Conmigo.",
+"Me encantas más de lo prudente.",
+"Menos de lo eterno.",
+"Pero vamos en camino.",
+"Me gustas en serio.",
+"No es broma esta vez.",
+"Me quedo contigo.",
+"Aunque dé miedo.",
+"Aunque duela.",
+"Aunque todo.",
+"Porque eres tú.",
+"Te pienso antes de dormir.",
+"Y al despertar.",
+"Y entre todo.",
+"Mi día te pertenece.",
+"Mi calma también.",
+"Mi caos igual.",
+"Me tienes completo.",
+"Sin pedirlo.",
+"Sin buscarlo.",
+"Sin forzarlo.",
+"Quiero abrazarte fuerte.",
+"Hasta olvidar el mundo.",
+"Hasta olvidar el tiempo.",
+"Hasta olvidarme de mí.",
+"Y acordarme de nosotros.",
+"Me gustas demasiado.",
+"Más cada día.",
+"Más cada rato.",
+"Más cada segundo.",
+"Más siempre.",
+"Quédate en mi vida.",
+"No prometo perfección.",
+"Pero sí intento.",
+"Sí cariño.",
+"Sí verdad.",
+"Sí nosotros.",
+"Te quiero bonito.",
+"Te quiero en serio.",
+"Te quiero aquí.",
+"Y te quiero siempre."
+];
+
+let indiceFrase=0;
+
+const contenedorFrases=document.getElementById("contenedorFrases");
+const siguienteBtn=document.getElementById("siguiente");
+
+siguienteBtn.onclick=()=>{
+ if(indiceFrase < frasesSecretas.length){
+   contenedorFrases.innerText=frasesSecretas[indiceFrase];
+   indiceFrase++;
+ } else {
+   contenedorFrases.innerText="Ya llegaste al final... pero no al nuestro 💖";
+ }
+};
+
+// ================= NAVEGACIÓN =================
+
+const siBtn=document.getElementById("si");
+const inicio=document.getElementById("inicio");
+const juegoScreen=document.getElementById("juego");
+const reiniciarBtn=document.getElementById("reiniciar");
+const curiosaBtn=document.getElementById("curiosa");
+const pantallaFrases=document.getElementById("pantallaFrases");
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+function resizeCanvas(){
+  canvas.width=Math.min(window.innerWidth*0.95,900);
+  canvas.height=300;
+}
+resizeCanvas();
+window.addEventListener("resize",resizeCanvas);
+
+siBtn.onclick=()=>{
+ inicio.style.display="none";
+ juegoScreen.style.display="block";
+ startGame();
+};
+
+reiniciarBtn.onclick=()=>{
+ document.getElementById("mensajeFinal").style.display="none";
+ reiniciarBtn.style.display="none";
+ curiosaBtn.style.display="none";
+ startGame();
+};
+
+curiosaBtn.onclick=()=>{
+ juegoScreen.style.display="none";
+ pantallaFrases.style.display="flex";
+ indiceFrase=0;
+ contenedorFrases.innerText="";
+};
+
+function volverJuego(){
+ pantallaFrases.style.display="none";
+ juegoScreen.style.display="block";
+}
+
+// ================= JUEGO =================
+
+function startGame(){
+let speed=6;
+let gravity=0.8;
+let score=0;
+let gameOver=false;
+let animationId;
+let obstacleInterval;
+
+let hamster={x:80,y:200,size:25,dy:0,grounded:true};
+let obstacles=[];
+
+// contenedor frases multiples de 3
+let fraseMulti=document.createElement("div");
+fraseMulti.style.position="absolute";
+fraseMulti.style.top="80px";
+fraseMulti.style.width="100%";
+fraseMulti.style.textAlign="center";
+fraseMulti.style.color="#ff4d6d";
+fraseMulti.style.fontSize="1rem";
+fraseMulti.style.display="none";
+juegoScreen.appendChild(fraseMulti);
+
+const frasesJuego=[
+"Me gustas incluso cuando no hacemos nada.",
+"Eres mi plan favorito aunque no haya plan.",
+"A veces te extraño estando contigo.",
+"Mi día mejora apenas respondes.",
+"Me acostumbré a pensarte.",
+"Quédate otro ratito más.",
+"No tengo prisa si es contigo.",
+"Tu risa vale más que mi sueño."
+];
+
+function jump(e){ if(e) e.preventDefault(); if(hamster.grounded && !gameOver){ hamster.dy=-14; hamster.grounded=false; }}
+
+document.onkeydown=jump;
+document.ontouchstart=jump;
+
+function createObstacle(){ obstacles.push({x:canvas.width,y:220,width:20,height:30,counted:false}); }
+
+function collision(ob){ return hamster.x+hamster.size>ob.x && hamster.x-hamster.size<ob.x+ob.width && hamster.y+hamster.size>ob.y; }
+
+function updateObstacles(){
+ obstacles.forEach(ob=>{
+  ob.x-=speed;
+
+  if(!ob.counted && ob.x+ob.width<hamster.x-hamster.size){
+    score++;
+    ob.counted=true;
+
+    // 👇 FRASE CADA MULTIPLO DE 3
+    if(score % 3 === 0){
+      const random=frasesJuego[Math.floor(Math.random()*frasesJuego.length)];
+      fraseMulti.innerText=random;
+      fraseMulti.style.display="block";
+      setTimeout(()=>{
+        fraseMulti.style.display="none";
+      },2000);
+    }
+  }
+
+  if(collision(ob)){
+   gameOver=true;
+   document.getElementById("mensajeFinal").style.display="block";
+   reiniciarBtn.style.display="block";
+   curiosaBtn.style.display="block";
+   cancelAnimationFrame(animationId);
+   clearInterval(obstacleInterval);
+  }
+ });
+ obstacles=obstacles.filter(ob=>ob.x+ob.width>0);
+}
+
+function draw(){
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ ctx.strokeStyle="#ff4d6d";
+ ctx.beginPath(); ctx.moveTo(0,250); ctx.lineTo(canvas.width,250); ctx.stroke();
+
+ ctx.fillStyle="#d2a679";
+ ctx.beginPath(); ctx.arc(hamster.x,hamster.y,hamster.size,0,Math.PI*2); ctx.fill();
+
+ ctx.fillStyle="#c68642";
+ ctx.beginPath(); ctx.arc(hamster.x-12,hamster.y-18,8,0,Math.PI*2); ctx.arc(hamster.x+12,hamster.y-18,8,0,Math.PI*2); ctx.fill();
+
+ ctx.fillStyle="#000";
+ ctx.beginPath(); ctx.arc(hamster.x-6,hamster.y-3,3,0,Math.PI*2); ctx.arc(hamster.x+6,hamster.y-3,3,0,Math.PI*2); ctx.fill();
+
+ obstacles.forEach(ob=>{ ctx.fillStyle="#27ae60"; ctx.fillRect(ob.x,ob.y,20,30); });
+}
+
+function updateScore(){ document.getElementById("score").innerText=String(score).padStart(5,'0'); }
+
+function gameLoop(){
+ draw();
+ if(!gameOver){
+  hamster.y+=hamster.dy;
+  hamster.dy+=gravity;
+  if(hamster.y+hamster.size>=250){ hamster.y=250-hamster.size; hamster.dy=0; hamster.grounded=true; }
+  updateObstacles();
+  updateScore();
+  animationId=requestAnimationFrame(gameLoop);
+ }
+}
+
+clearInterval(obstacleInterval);
+obstacleInterval=setInterval(createObstacle,1600);
+gameLoop();
+}
+
+</script>
+
+</body>
+</html>
